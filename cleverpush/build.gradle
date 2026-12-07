@@ -83,9 +83,27 @@ dependencies {
     api 'com.google.code.gson:gson:2.9.1'
 
     // Google & Firebase
-    implementation 'com.google.android.gms:play-services-base:[10.2.1, 18.0.99]'
-    implementation 'com.google.android.gms:play-services-location:[16.0.0, 21.0.99]'
-    api 'com.google.firebase:firebase-messaging:[10.2.1, 25.0.99]'
+    // Floor + preferred version. A published [lower, upper] range is what makes
+    // google-services fail. Gradle still selects the app's higher version.
+    // 23.4.1 keeps API 19.
+    api('com.google.firebase:firebase-messaging') {
+        version {
+            require '23.0.0'
+            prefer '23.4.1'
+        }
+    }
+
+    // Not published. firebase-messaging already brings this at runtime.
+    compileOnly 'com.google.android.gms:play-services-base:18.0.1'
+
+    // Stays transitive so existing geofence users keep working.
+    // 21.0.1 does not raise minSdk to 21.
+    implementation('com.google.android.gms:play-services-location') {
+        version {
+            require '21.0.0'
+            prefer '21.0.1'
+        }
+    }
 
     // Huawei
     compileOnly "com.huawei.hms:push:$huaweiHmsPushVersion"
