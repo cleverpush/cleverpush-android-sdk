@@ -146,7 +146,7 @@ import java.util.concurrent.Executors;
 
 public class CleverPush {
 
-  public static final String SDK_VERSION = "1.35.37";
+  public static final String SDK_VERSION = "1.35.38";
 
   private static CleverPush instance;
   private static boolean isSubscribeForTopicsDialog = false;

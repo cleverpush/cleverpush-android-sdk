@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.35.38 (07.12.2026)
+* Fixed `AppBanner` deep link trigger to support in-app deep links
+* Improved subscription Re-sync FCM subscription when channel sender ID changes
+* Updated the Firebase Messaging and Play services dependencies so apps using a newer firebase-messaging version, including 25.x, no longer need googleServices { disableVersionCheck = true }. Geofencing still includes play-services-location.
+
 ## 1.35.37 (18.11.2026)
 * Added the `verification.properties` file required for Google Play SDK Console verification of the `com.cleverpush:cleverpush` SDK.
 * Added per-notification presentation options for React Native Android.
