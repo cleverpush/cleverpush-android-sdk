@@ -206,6 +206,7 @@ public class CleverPush {
   public boolean isShowDraft = false;
   private boolean ignoreDisabledNotificationPermission = false;
   private boolean keepTargetingDataOnUnsubscribe = false;
+  private boolean excludeTopicsAndTagsFromSync = false;
 
   private boolean developmentMode = false;
 
@@ -2325,13 +2326,13 @@ public class CleverPush {
       return subscriptionManager;
     }
     if (supportsADM()) {
-      subscriptionManager = new SubscriptionManagerADM(CleverPush.context);
+      subscriptionManager = new SubscriptionManagerADM(CleverPush.context, this);
     } else if ((hasFCMLibrary() || hasGCMLibrary()) && isGMSInstalledAndEnabled()) {
-      subscriptionManager = new SubscriptionManagerFCM(CleverPush.context);
+      subscriptionManager = new SubscriptionManagerFCM(CleverPush.context, this);
     } else if (supportsHMS()) {
-      subscriptionManager = new SubscriptionManagerHMS(CleverPush.context);
+      subscriptionManager = new SubscriptionManagerHMS(CleverPush.context, this);
     } else {
-      subscriptionManager = new SubscriptionManagerFCM(CleverPush.context);
+      subscriptionManager = new SubscriptionManagerFCM(CleverPush.context, this);
     }
 
     return subscriptionManager;
@@ -4600,6 +4601,27 @@ public class CleverPush {
 
   public void setKeepTargetingDataOnUnsubscribe(boolean keepData) {
     this.keepTargetingDataOnUnsubscribe = keepData;
+  }
+
+  /**
+   * Controls whether topics, topicsVersion, and tags are excluded from subscription sync.
+   * <p>
+   * The default is {@code false}. Set to {@code true} before {@link #init} if topics
+   * and tags are managed on the server. Explicit topic and tag updates are not affected.
+   *
+   * @param exclude {@code true} to exclude topics and tags from subscription sync
+   */
+  public void setExcludeTopicsAndTagsFromSync(boolean exclude) {
+    this.excludeTopicsAndTagsFromSync = exclude;
+  }
+
+  /**
+   * Returns whether topics, topicsVersion, and tags are excluded from subscription sync.
+   *
+   * @return {@code true} if topics and tags are excluded from subscription sync
+   */
+  public boolean isExcludeTopicsAndTagsFromSync() {
+    return this.excludeTopicsAndTagsFromSync;
   }
 
   public void clearSubscriptionData() {

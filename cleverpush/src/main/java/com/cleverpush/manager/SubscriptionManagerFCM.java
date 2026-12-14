@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 
 import androidx.annotation.WorkerThread;
 
+import com.cleverpush.CleverPush;
 import com.cleverpush.CleverPushPreferences;
 import com.cleverpush.listener.SubscribedCallbackListener;
 import com.cleverpush.util.Logger;
@@ -44,7 +45,11 @@ public class SubscriptionManagerFCM extends SubscriptionManagerBase {
   private Thread registerThread;
 
   public SubscriptionManagerFCM(Context context) {
-    super(context, SubscriptionManagerType.FCM);
+    this(context, null);
+  }
+
+  public SubscriptionManagerFCM(Context context, CleverPush cleverPush) {
+    super(context, SubscriptionManagerType.FCM, cleverPush);
   }
 
   private String getToken(String senderId) throws Throwable {
