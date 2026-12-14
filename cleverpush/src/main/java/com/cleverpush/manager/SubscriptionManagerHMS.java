@@ -7,6 +7,7 @@ import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 
+import com.cleverpush.CleverPush;
 import com.cleverpush.CleverPushPreferences;
 import com.cleverpush.listener.SubscribedCallbackListener;
 import com.cleverpush.util.Logger;
@@ -27,7 +28,11 @@ public class SubscriptionManagerHMS extends SubscriptionManagerBase {
   private SubscribedCallbackListener subscribedListener;
 
   public SubscriptionManagerHMS(Context context) {
-    super(context, SubscriptionManagerType.HMS);
+    this(context, null);
+  }
+
+  public SubscriptionManagerHMS(Context context, CleverPush cleverPush) {
+    super(context, SubscriptionManagerType.HMS, cleverPush);
 
     appId = AGConnectServicesConfig.fromContext(context).getString("client/app_id");
   }

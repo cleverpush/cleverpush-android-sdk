@@ -29,10 +29,16 @@ abstract class SubscriptionManagerBase implements SubscriptionManager {
   protected volatile JSONObject lastChannelConfig;
   Context context;
   SubscriptionManagerType type;
+  private final CleverPush cleverPush;
 
   SubscriptionManagerBase(Context context, SubscriptionManagerType type) {
+    this(context, type, null);
+  }
+
+  SubscriptionManagerBase(Context context, SubscriptionManagerType type, CleverPush cleverPush) {
     this.context = context;
     this.type = type;
+    this.cleverPush = cleverPush;
   }
 
   /**
@@ -293,20 +299,11 @@ abstract class SubscriptionManagerBase implements SubscriptionManager {
   }
 
   /**
-   * @return {@code true} when the host app asked sync to omit topics, topicsVersion, and tags.
-   *         Failures fall back to {@code false} so the existing payload is preserved.
+   * @return {@code true} when the CleverPush instance that owns this manager asked sync to omit
+   *         topics, topicsVersion, and tags. A missing owner keeps the existing payload.
    */
   private boolean isExcludingTopicsAndTagsFromSync() {
-    if (this.context == null) {
-      return false;
-    }
-    try {
-      CleverPush cleverPush = CleverPush.getInstance(this.context);
-      return cleverPush != null && cleverPush.isExcludeTopicsAndTagsFromSync();
-    } catch (Exception e) {
-      Logger.e(LOG_TAG, "Error reading excludeTopicsAndTagsFromSync.", e);
-      return false;
-    }
+    return this.cleverPush != null && this.cleverPush.isExcludeTopicsAndTagsFromSync();
   }
 
   public SubscriptionManagerType getType() {

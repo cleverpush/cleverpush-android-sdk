@@ -3,17 +3,23 @@ package com.cleverpush.manager;
 import static com.cleverpush.Constants.LOG_TAG;
 
 import android.content.Context;
-import com.cleverpush.util.Logger;
 
 import com.amazon.device.messaging.ADM;
+
+import com.cleverpush.CleverPush;
 import com.cleverpush.listener.SubscribedCallbackListener;
+import com.cleverpush.util.Logger;
 
 import org.json.JSONObject;
 
 public class SubscriptionManagerADM extends SubscriptionManagerBase {
 
   public SubscriptionManagerADM(Context context) {
-    super(context, SubscriptionManagerType.ADM);
+    this(context, null);
+  }
+
+  public SubscriptionManagerADM(Context context, CleverPush cleverPush) {
+    super(context, SubscriptionManagerType.ADM, cleverPush);
   }
 
   @Override

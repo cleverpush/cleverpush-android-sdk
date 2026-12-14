@@ -2326,13 +2326,13 @@ public class CleverPush {
       return subscriptionManager;
     }
     if (supportsADM()) {
-      subscriptionManager = new SubscriptionManagerADM(CleverPush.context);
+      subscriptionManager = new SubscriptionManagerADM(CleverPush.context, this);
     } else if ((hasFCMLibrary() || hasGCMLibrary()) && isGMSInstalledAndEnabled()) {
-      subscriptionManager = new SubscriptionManagerFCM(CleverPush.context);
+      subscriptionManager = new SubscriptionManagerFCM(CleverPush.context, this);
     } else if (supportsHMS()) {
-      subscriptionManager = new SubscriptionManagerHMS(CleverPush.context);
+      subscriptionManager = new SubscriptionManagerHMS(CleverPush.context, this);
     } else {
-      subscriptionManager = new SubscriptionManagerFCM(CleverPush.context);
+      subscriptionManager = new SubscriptionManagerFCM(CleverPush.context, this);
     }
 
     return subscriptionManager;
@@ -4604,23 +4604,22 @@ public class CleverPush {
   }
 
   /**
-   * Controls whether subscription sync omits topics, topicsVersion, and tags.
+   * Controls whether topics, topicsVersion, and tags are excluded from subscription sync.
+   * <p>
+   * The default is {@code false}. Set to {@code true} before {@link #init} if topics
+   * and tags are managed on the server. Explicit topic and tag updates are not affected.
    *
-   * The default is {@code false}. Sync keeps the existing payload and sends topics,
-   * topicsVersion, and tags from local preferences.
-   *
-   * Set this to {@code true} before {@link #init} when topics or tags are assigned on the
-   * server. Sync then leaves those keys out of the request so empty or stale preferences
-   * cannot replace the server values. Explicit topic and tag updates, such as
-   * {@link #setSubscriptionTopics(String[])} and {@link #addSubscriptionTags(String[])},
-   * are unchanged.
-   *
-   * @param exclude {@code true} to omit topics, topicsVersion, and tags from subscription sync
+   * @param exclude {@code true} to exclude topics and tags from subscription sync
    */
   public void setExcludeTopicsAndTagsFromSync(boolean exclude) {
     this.excludeTopicsAndTagsFromSync = exclude;
   }
 
+  /**
+   * Returns whether topics, topicsVersion, and tags are excluded from subscription sync.
+   *
+   * @return {@code true} if topics and tags are excluded from subscription sync
+   */
   public boolean isExcludeTopicsAndTagsFromSync() {
     return this.excludeTopicsAndTagsFromSync;
   }
