@@ -156,14 +156,18 @@ abstract class SubscriptionManagerBase implements SubscriptionManager {
       if (deviceId != null) {
         jsonBody.put("deviceId", deviceId);
       }
-      if (topics != null) {
+      boolean excludeTopicsAndTagsFromSync = isExcludingTopicsAndTagsFromSync();
+      if (excludeTopicsAndTagsFromSync) {
+        Logger.d(LOG_TAG, "syncSubscription: excluding topics, topicsVersion, and tags from the sync request.");
+      }
+      if (topics != null && !excludeTopicsAndTagsFromSync) {
         jsonBody.put("topics", new JSONArray(topics));
         jsonBody.put("topicsVersion", topicsVersion);
       }
       if (pianoSegments != null) {
         jsonBody.put("pianoSegments", new JSONArray(pianoSegments));
       }
-      if (subscriptionTags != null) {
+      if (subscriptionTags != null && !excludeTopicsAndTagsFromSync) {
         jsonBody.put("tags", new JSONArray(subscriptionTags));
       }
       if (subscriptionAttributes != null) {
@@ -286,6 +290,23 @@ abstract class SubscriptionManagerBase implements SubscriptionManager {
         }
       }
     });
+  }
+
+  /**
+   * @return {@code true} when the host app asked sync to omit topics, topicsVersion, and tags.
+   *         Failures fall back to {@code false} so the existing payload is preserved.
+   */
+  private boolean isExcludingTopicsAndTagsFromSync() {
+    if (this.context == null) {
+      return false;
+    }
+    try {
+      CleverPush cleverPush = CleverPush.getInstance(this.context);
+      return cleverPush != null && cleverPush.isExcludeTopicsAndTagsFromSync();
+    } catch (Exception e) {
+      Logger.e(LOG_TAG, "Error reading excludeTopicsAndTagsFromSync.", e);
+      return false;
+    }
   }
 
   public SubscriptionManagerType getType() {

@@ -206,6 +206,7 @@ public class CleverPush {
   public boolean isShowDraft = false;
   private boolean ignoreDisabledNotificationPermission = false;
   private boolean keepTargetingDataOnUnsubscribe = false;
+  private boolean excludeTopicsAndTagsFromSync = false;
 
   private boolean developmentMode = false;
 
@@ -4600,6 +4601,28 @@ public class CleverPush {
 
   public void setKeepTargetingDataOnUnsubscribe(boolean keepData) {
     this.keepTargetingDataOnUnsubscribe = keepData;
+  }
+
+  /**
+   * Controls whether subscription sync omits topics, topicsVersion, and tags.
+   *
+   * The default is {@code false}. Sync keeps the existing payload and sends topics,
+   * topicsVersion, and tags from local preferences.
+   *
+   * Set this to {@code true} before {@link #init} when topics or tags are assigned on the
+   * server. Sync then leaves those keys out of the request so empty or stale preferences
+   * cannot replace the server values. Explicit topic and tag updates, such as
+   * {@link #setSubscriptionTopics(String[])} and {@link #addSubscriptionTags(String[])},
+   * are unchanged.
+   *
+   * @param exclude {@code true} to omit topics, topicsVersion, and tags from subscription sync
+   */
+  public void setExcludeTopicsAndTagsFromSync(boolean exclude) {
+    this.excludeTopicsAndTagsFromSync = exclude;
+  }
+
+  public boolean isExcludeTopicsAndTagsFromSync() {
+    return this.excludeTopicsAndTagsFromSync;
   }
 
   public void clearSubscriptionData() {
