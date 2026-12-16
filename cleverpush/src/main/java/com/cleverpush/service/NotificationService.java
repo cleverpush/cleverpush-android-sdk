@@ -122,7 +122,8 @@ public class NotificationService {
       return iconResId;
     }
 
-    return getDrawableId(context, "default_notification_icon");
+    // Direct reference so R8 resource shrinking cannot strip the fallback icon.
+    return R.drawable.default_notification_icon;
   }
 
   private int getColor(Context context) {
@@ -615,29 +616,42 @@ public class NotificationService {
     return false;
   }
 
-  int showNotification(Context context, Notification notification, Subscription subscription) {
+  enum ShowResult {
+    DISPLAYED,
+    SKIPPED,
+    FAILED
+  }
+
+  ShowResult showNotification(Context context, Notification notification, Subscription subscription) {
     if (notification != null && !notification.shouldPresentNotification()) {
-      return 0;
+      return ShowResult.SKIPPED;
     }
 
-    String notificationStr = notification.getRawPayload();
-    String subscriptionStr = subscription.getRawPayload();
+    try {
+      String notificationStr = notification.getRawPayload();
+      String subscriptionStr = subscription.getRawPayload();
 
-    int requestId;
-    if (notification.getCarouselLength() > 0 && notification.isCarouselEnabled()) {
-      requestId = NotificationService.getInstance()
-          .createAndShowCarousel(context, notification, notificationStr, subscriptionStr);
-    } else {
-      requestId =
-          NotificationService.getInstance().sendNotification(context, notification, notificationStr, subscriptionStr);
+      if (notification.getCarouselLength() > 0 && notification.isCarouselEnabled()) {
+        NotificationService.getInstance()
+            .createAndShowCarousel(context, notification, notificationStr, subscriptionStr);
+      } else {
+        NotificationService.getInstance().sendNotification(context, notification, notificationStr, subscriptionStr);
+      }
+    } catch (Exception exception) {
+      Logger.e(LOG_TAG, "NotificationService: Failed to display notification", exception);
+      return ShowResult.FAILED;
     }
 
-    boolean badgeEnabled = notification.getCategory() == null || !notification.getCategory().getBadgeDisabled();
-    if (badgeEnabled) {
-      BadgeHelper.update(context, CleverPush.getInstance(context).getIncrementBadge());
+    try {
+      boolean badgeEnabled = notification.getCategory() == null || !notification.getCategory().getBadgeDisabled();
+      if (badgeEnabled) {
+        BadgeHelper.update(context, CleverPush.getInstance(context).getIncrementBadge());
+      }
+    } catch (Exception exception) {
+      Logger.e(LOG_TAG, "NotificationService: Failed to update badge after displaying notification", exception);
     }
 
-    return requestId;
+    return ShowResult.DISPLAYED;
   }
 
   int sendNotification(Context context, Notification notification, String notificationStr, String subscriptionStr) {
