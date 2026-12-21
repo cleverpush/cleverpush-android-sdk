@@ -728,6 +728,9 @@ public class AppBannerCarouselAdapter extends RecyclerView.Adapter<AppBannerCaro
                 "CleverPush.trackClick = function(buttonId, customData) {\n" +
                 "  CleverPush.trackClickStringified(buttonId, customData ? JSON.stringify(customData) : null);\n" +
                 "};\n" +
+                "CleverPush.track = function(id, type, screenId, payload) {\n" +
+                "  CleverPush.trackStringified(id, type, screenId, payload ? JSON.stringify(payload) : null);\n" +
+                "};\n" +
                 "CleverPush.getSubscriptionContext = function() {\n" +
                 "  return new Promise(function(resolve) {\n" +
                 "    window.CleverPush._resolveSubscriptionContext = resolve;\n" +
@@ -830,6 +833,9 @@ public class AppBannerCarouselAdapter extends RecyclerView.Adapter<AppBannerCaro
                 "};\n" +
                 "CleverPush.trackClick = function(buttonId, customData) {\n" +
                 "  CleverPush.trackClickStringified(buttonId, customData ? JSON.stringify(customData) : null);\n" +
+                "};\n" +
+                "CleverPush.track = function(id, type, screenId, payload) {\n" +
+                "  CleverPush.trackStringified(id, type, screenId, payload ? JSON.stringify(payload) : null);\n" +
                 "};\n" +
                 "</script>\n";
 
@@ -1088,6 +1094,45 @@ public class AppBannerCarouselAdapter extends RecyclerView.Adapter<AppBannerCaro
 
       cleverPush.getAppBannerModule()
           .sendBannerEvent("clicked", appBannerPopup.getData(), buttonId, null);
+    }
+
+    @JavascriptInterface
+    public void trackStringified(String id, String type, String screenId, String payload) {
+      CleverPush cleverPush = CleverPush.getInstance(CleverPush.context);
+
+      if (type != null && type.equalsIgnoreCase("click")) {
+        try {
+          Map<String, Object> customData = null;
+          if (payload != null) {
+            customData = new Gson().fromJson(payload, Map.class);
+          }
+
+          BannerAction bannerAction = BannerAction.create("html", customData);
+          if (cleverPush.getAppBannerOpenedListener() != null) {
+            cleverPush.getAppBannerOpenedListener().opened(bannerAction);
+          }
+
+        } catch (Exception ex) {
+          Logger.e(TAG, "Error in AppBanner's HTML track click error.", ex);
+        }
+        if (screenId != null && screenId.isEmpty()) {
+          screenId = null;
+        }
+        cleverPush.getAppBannerModule()
+                .sendBannerEvent("clicked", appBannerPopup.getData(), id, screenId);
+      } else if (type != null && type.equalsIgnoreCase("event")) {
+        try {
+          Map<String, Object> properties = null;
+          if (payload != null) {
+            properties = new Gson().fromJson(payload, Map.class);
+          }
+          cleverPush.trackEvent(id, properties);
+        } catch (Exception ex) {
+          Logger.e(TAG, "Error in AppBanner's HTML track event error.", ex);
+        }
+      } else {
+        Logger.i(TAG, "Cannot track HTML banner: type is null or unsupported.");
+      }
     }
 
     @JavascriptInterface

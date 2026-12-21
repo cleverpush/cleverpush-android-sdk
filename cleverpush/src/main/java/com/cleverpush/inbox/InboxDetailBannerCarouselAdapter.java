@@ -466,6 +466,9 @@ public class InboxDetailBannerCarouselAdapter extends RecyclerView.Adapter<Inbox
                         "CleverPush.trackClick = function(buttonId, customData) {\n" +
                         "  CleverPush.trackClickStringified(buttonId, customData ? JSON.stringify(customData) : null);\n" +
                         "};\n" +
+                        "CleverPush.track = function(id, type, screenId, payload) {\n" +
+                        "  CleverPush.trackStringified(id, type, screenId, payload ? JSON.stringify(payload) : null);\n" +
+                        "};\n" +
                         "CleverPush.getSubscriptionContext = function() {\n" +
                         "  return new Promise(function(resolve) {\n" +
                         "    window.CleverPush._resolveSubscriptionContext = resolve;\n" +
@@ -553,6 +556,9 @@ public class InboxDetailBannerCarouselAdapter extends RecyclerView.Adapter<Inbox
                 "CleverPush.trackClick = function(buttonId, customData) {\n" +
                 "  CleverPush.trackClickStringified(buttonId, customData ? JSON.stringify(customData) : null);\n" +
                 "};\n" +
+                "CleverPush.track = function(id, type, screenId, payload) {\n" +
+                "  CleverPush.trackStringified(id, type, screenId, payload ? JSON.stringify(payload) : null);\n" +
+                "};\n" +
                 "</script>\n";
         String htmlWithJs;
         if (lower.contains("</body>")) {
@@ -602,7 +608,7 @@ public class InboxDetailBannerCarouselAdapter extends RecyclerView.Adapter<Inbox
         try {
           encodedHtml = Base64.encodeToString(htmlWithJs.getBytes("UTF-8"), Base64.NO_PADDING);
         } catch (UnsupportedEncodingException e) {
-          Logger.e(TAG, "composeHtmlBanner AppBanner UnsupportedEncodingException.", e);
+          Logger.e(TAG, "composeHtmlBanner InboxView UnsupportedEncodingException.", e);
         }
         webView.loadData(encodedHtml, "text/html; charset=utf-8", "base64");
 
@@ -650,7 +656,7 @@ public class InboxDetailBannerCarouselAdapter extends RecyclerView.Adapter<Inbox
         }
         CleverPush.getInstance(CleverPush.context).trackEvent(eventID, properties);
       } catch (Exception ex) {
-        Logger.e(TAG, "Error in AppBanner's HTML trackEvent error.", ex);
+        Logger.e(TAG, "Error in InboxView's HTML trackEvent error.", ex);
       }
     }
 
@@ -668,11 +674,55 @@ public class InboxDetailBannerCarouselAdapter extends RecyclerView.Adapter<Inbox
           cleverPush.getAppBannerOpenedListener().opened(bannerAction);
         }
       } catch (Exception ex) {
-        Logger.e(TAG, "Error in AppBanner's HTML trackClick error.", ex);
+        Logger.e(TAG, "Error in InboxView's HTML trackClick error.", ex);
       }
 
       cleverPush.getAppBannerModule()
               .sendBannerEvent("clicked", appBannerPopup.getData(), buttonId, null);
+    }
+
+    @JavascriptInterface
+    public void trackStringified(String id, String type, String screenId, String payload) {
+      CleverPush cleverPush = CleverPush.getInstance(CleverPush.context);
+
+      if (type != null && type.equalsIgnoreCase("click")) {
+        try {
+          Map<String, Object> customData = null;
+          if (payload != null) {
+            customData = new Gson().fromJson(payload, Map.class);
+          }
+
+          BannerAction bannerAction = BannerAction.create("html", customData);
+          if (cleverPush.getAppBannerOpenedListener() != null) {
+            cleverPush.getAppBannerOpenedListener().opened(bannerAction);
+          }
+
+        } catch (Exception ex) {
+          Logger.e(TAG, "Error in InboxView's HTML track click error.", ex);
+        }
+        try {
+          if (screenId != null && screenId.isEmpty()) {
+            screenId = null;
+          }
+
+          cleverPush.getAppBannerModule()
+                  .sendBannerEvent("clicked", appBannerPopup.getData(), id, screenId);
+        } catch (Exception ex) {
+          Logger.e(TAG, "Error sending InboxView click event.", ex);
+        }
+      } else if (type != null && type.equalsIgnoreCase("event")) {
+        try {
+          Map<String, Object> properties = null;
+          if (payload != null) {
+            properties = new Gson().fromJson(payload, Map.class);
+          }
+          cleverPush.trackEvent(id, properties);
+        } catch (Exception ex) {
+          Logger.e(TAG, "Error in InboxView's HTML track event error.", ex);
+        }
+      } else {
+        Logger.i(TAG, "InboxView: Cannot track HTML banner, type is null or unsupported.");
+      }
     }
 
     @JavascriptInterface
