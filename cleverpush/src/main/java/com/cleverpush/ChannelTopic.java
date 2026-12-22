@@ -17,9 +17,11 @@ public class ChannelTopic {
   private Map<String, String> customData;
   private Boolean nameTranslationEnabled;
   private Map<String, String> nameTranslation;
+  private String description;
 
   public ChannelTopic(String id, String name, String parentTopicId, Boolean defaultUnchecked, String fcmBroadcastTopic,
-                      String externalId, Map<String, String> customData, Boolean nameTranslationEnabled, Map<String, String> nameTranslation) {
+                      String externalId, Map<String, String> customData, Boolean nameTranslationEnabled,
+                      Map<String, String> nameTranslation, String description) {
     this.id = id;
     this.name = name;
     this.parentTopicId = parentTopicId;
@@ -29,6 +31,7 @@ public class ChannelTopic {
     this.customData = customData;
     this.nameTranslationEnabled = nameTranslationEnabled;
     this.nameTranslation = nameTranslation;
+    this.description = description;
   }
 
   public String getId() {
@@ -69,6 +72,21 @@ public class ChannelTopic {
 
   public Map<String, String> getNameTranslation() {
     return nameTranslation;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  /**
+   * Parses {@code description} from channel topic JSON, returning a trimmed non-empty string or null.
+   */
+  public static String parseDescription(JSONObject topicObject) {
+    if (topicObject == null || topicObject.isNull("description")) {
+      return null;
+    }
+    String description = topicObject.optString("description", "").trim();
+    return description.isEmpty() ? null : description;
   }
 
   /**

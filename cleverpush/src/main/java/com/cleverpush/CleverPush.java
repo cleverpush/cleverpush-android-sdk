@@ -24,6 +24,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.notification.StatusBarNotification;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -32,6 +33,7 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -2587,7 +2589,8 @@ public class CleverPush {
                       topicObject.optString("externalId", null),
                       customData,
                       topicObject.optBoolean("nameTranslationEnabled", false),
-                      nameTranslationMap);
+                      nameTranslationMap,
+                      ChannelTopic.parseDescription(topicObject));
               topics.add(topic);
             }
           }
@@ -4002,6 +4005,37 @@ public class CleverPush {
     return checkBox;
   }
 
+  @Nullable
+  private TextView getTopicDescriptionView(int nightModeFlags, JSONObject topic) {
+    String description = ChannelTopic.parseDescription(topic);
+    if (description == null) {
+      return null;
+    }
+
+    TextView descriptionView = new TextView(CleverPush.context);
+    descriptionView.setText(description);
+    descriptionView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+
+    if (!this.disableNightModeAdaption && nightModeFlags == Configuration.UI_MODE_NIGHT_YES) {
+      descriptionView.setTextColor(Color.argb(179, 255, 255, 255));
+    } else {
+      descriptionView.setTextColor(Color.parseColor("#757575"));
+    }
+
+    int startMarginPx = (int) TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_DIP, 32f, CleverPush.context.getResources().getDisplayMetrics());
+    int bottomMarginPx = (int) TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_DIP, 6f, CleverPush.context.getResources().getDisplayMetrics());
+
+    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+    params.setMarginStart(startMarginPx);
+    params.bottomMargin = bottomMarginPx;
+    descriptionView.setLayoutParams(params);
+
+    return descriptionView;
+  }
+
   private LinearLayout getTopicParentLayout() {
     LinearLayout parentLayout = new LinearLayout(context);
     LinearLayout.LayoutParams parentLayoutParams =
@@ -4223,6 +4257,10 @@ public class CleverPush {
           }
 
           parentLayout.addView(checkbox);
+          TextView descriptionView = getTopicDescriptionView(nightModeFlags, topic);
+          if (descriptionView != null) {
+            parentLayout.addView(descriptionView);
+          }
           setupTopicChildCheckboxes(parentLayout, unsubscribeCheckbox, channelTopics, deselectAll, nightModeFlags,
               selectedTopics, id, checkbox);
         } else {
@@ -4293,6 +4331,10 @@ public class CleverPush {
 
           childCheckboxes.add(childCheckbox);
           childLayout.addView(childCheckbox);
+          TextView childDescriptionView = getTopicDescriptionView(nightModeFlags, childTopic);
+          if (childDescriptionView != null) {
+            childLayout.addView(childDescriptionView);
+          }
         }
       }
 
