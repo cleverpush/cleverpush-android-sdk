@@ -17,9 +17,11 @@ public class ChannelTopic {
   private Map<String, String> customData;
   private Boolean nameTranslationEnabled;
   private Map<String, String> nameTranslation;
+  private String description;
 
   public ChannelTopic(String id, String name, String parentTopicId, Boolean defaultUnchecked, String fcmBroadcastTopic,
-                      String externalId, Map<String, String> customData, Boolean nameTranslationEnabled, Map<String, String> nameTranslation) {
+                      String externalId, Map<String, String> customData, Boolean nameTranslationEnabled,
+                      Map<String, String> nameTranslation, String description) {
     this.id = id;
     this.name = name;
     this.parentTopicId = parentTopicId;
@@ -29,6 +31,7 @@ public class ChannelTopic {
     this.customData = customData;
     this.nameTranslationEnabled = nameTranslationEnabled;
     this.nameTranslation = nameTranslation;
+    this.description = description;
   }
 
   public String getId() {
@@ -69,6 +72,47 @@ public class ChannelTopic {
 
   public Map<String, String> getNameTranslation() {
     return nameTranslation;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  /**
+   * Parses {@code description} from channel topic JSON, returning a trimmed
+   * non-empty string or null.
+   *
+   * @param topicObject The channel topic JSON object.
+   * @return The trimmed description or null if empty.
+   */
+  public static String parseDescription(JSONObject topicObject) {
+    if (topicObject == null || topicObject.isNull("description")) {
+      return null;
+    }
+
+    String raw = topicObject.optString("description", "");
+    int start = 0;
+    int end = raw.length();
+
+    while (start < end) {
+      int cp = raw.codePointAt(start);
+      if (Character.isWhitespace(cp) || Character.isSpaceChar(cp)) {
+        start += Character.charCount(cp);
+      } else {
+        break;
+      }
+    }
+
+    while (end > start) {
+      int cp = raw.codePointBefore(end);
+      if (Character.isWhitespace(cp) || Character.isSpaceChar(cp)) {
+        end -= Character.charCount(cp);
+      } else {
+        break;
+      }
+    }
+
+    return start >= end ? null : raw.substring(start, end);
   }
 
   /**
