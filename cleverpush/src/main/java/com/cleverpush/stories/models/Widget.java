@@ -56,6 +56,10 @@ public class Widget {
   @Expose
   private boolean groupStoryCategories = false;
 
+  @SerializedName("autoDisplayStory")
+  @Expose
+  private boolean autoDisplayStory = false;
+
   public String getId() {
     return this.id;
   }
@@ -150,5 +154,13 @@ public class Widget {
 
   public void setGroupStoryCategories(boolean groupStoryCategories) {
     this.groupStoryCategories = groupStoryCategories;
+  }
+
+  public boolean isAutoDisplayStory() {
+    return autoDisplayStory;
+  }
+
+  public void setAutoDisplayStory(boolean autoDisplayStory) {
+    this.autoDisplayStory = autoDisplayStory;
   }
 }

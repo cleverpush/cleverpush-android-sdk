@@ -98,6 +98,8 @@ import com.cleverpush.responsehandlers.UnsubscribeResponseHandler;
 import com.cleverpush.service.StoredNotificationsCursor;
 import com.cleverpush.service.StoredNotificationsService;
 import com.cleverpush.service.TagsMatcher;
+import com.cleverpush.stories.StoryLoader;
+import com.cleverpush.stories.models.CloseButtonPosition;
 import com.cleverpush.util.BroadcastReceiverUtils;
 import com.cleverpush.util.DarkModeHelper;
 import com.cleverpush.util.BackgroundLocationPermissionDialog;
@@ -5499,5 +5501,31 @@ public class CleverPush {
     } catch (Exception e) {
       Logger.e(LOG_TAG, "Failed clearing banner delivery date for bannerId: " + bannerId, e);
     }
+  }
+
+  /**
+   * Loads the story widget configuration for the given widget ID without requiring a
+   * {@code StoryView}. If {@code autoDisplayStory} is enabled in the widget configuration,
+   * the first available story is opened directly in the story player with the close button
+   * positioned on the left.
+   *
+   * @param widgetId The ID of the story widget to load.
+   */
+  public void loadStory(String widgetId) {
+    loadStory(widgetId, CloseButtonPosition.LEFT);
+  }
+
+  /**
+   * Loads the story widget configuration for the given widget ID without requiring a
+   * {@code StoryView}. If {@code autoDisplayStory} is enabled in the widget configuration,
+   * the first available story is opened directly in the story player using the specified
+   * close button position.
+   *
+   * @param widgetId The ID of the story widget to load.
+   * @param position The position of the close button in the story player
+   *                 ({@code LEFT} or {@code RIGHT}). Defaults to {@code LEFT} if {@code null}.
+   */
+  public void loadStory(String widgetId, CloseButtonPosition position) {
+    StoryLoader.loadStory(getContext(), widgetId, position);
   }
 }
