@@ -198,8 +198,13 @@ public class StoryDetailActivity extends Activity implements StoryChangeListener
         }
         storyViewListAdapter = StoryViewListAdapter.getStoryViewListAdapter();
         storyView = StoryView.getStoryView();
-        storyViewOpenedListener = storyView.storyViewOpenedListener;
-        widget = storyView.getWidget();
+        if (storyView != null) {
+          storyViewOpenedListener = storyView.storyViewOpenedListener;
+          widget = storyView.getWidget();
+        } else {
+          // Opened by StoryLoader without a StoryView.
+          widget = StoryLoader.getLastWidget();
+        }
         if (extras.containsKey("stories")) {
           stories = (ArrayList<Story>) extras.getSerializable("stories");
           loadStoryDetails();
