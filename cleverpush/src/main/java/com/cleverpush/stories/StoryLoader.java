@@ -22,9 +22,12 @@ import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Loader for story widgets that are used without a {@code StoryView}.
@@ -40,7 +43,8 @@ public class StoryLoader {
 
   private static final String TAG = "CleverPush/StoryLoader";
 
-  private static volatile boolean loading = false;
+  private static final Set<String> inFlightWidgetIds =
+      Collections.newSetFromMap(new ConcurrentHashMap<>());
   private static volatile StoryListModel lastStoryListModel;
   private static volatile ArrayList<Story> lastStories = new ArrayList<>();
   private static volatile Widget lastWidget;
@@ -65,11 +69,11 @@ public class StoryLoader {
       return;
     }
 
-    if (loading) {
-      Logger.d(TAG, "Story loading is already in progress. Ignoring request.");
+    if (!inFlightWidgetIds.add(widgetId)) {
+      Logger.d(TAG, "Story loading is already in progress for widgetId: " + widgetId
+          + ". Ignoring request.");
       return;
     }
-    loading = true;
 
     final int closeButtonPosition = position == CloseButtonPosition.RIGHT ? 1 : 0;
 
@@ -106,14 +110,14 @@ public class StoryLoader {
    * @param widgetId The ID of the story widget.
    * @param closeButtonPosition The position of the close button in the story player.
    */
-  private static void autoDisplayStory(Context context, String widgetId, int closeButtonPosition) {
-    final ArrayList<Story> stories = getLastStories();
-    if (lastWidget == null || !lastWidget.isAutoDisplayStory()) {
+  private static void autoDisplayStory(Context context, String widgetId, Widget widget,
+                                       ArrayList<Story> stories, int closeButtonPosition) {
+    if (widget == null || !widget.isAutoDisplayStory()) {
       return;
     }
 
-    if (stories.isEmpty() || stories.get(0) == null || stories.get(0).getId() == null
-        || stories.get(0).getContent() == null) {
+    if (stories == null || stories.isEmpty() || stories.get(0) == null
+        || stories.get(0).getId() == null || stories.get(0).getContent() == null) {
       Logger.d(TAG, "No valid story available for auto display.");
       return;
     }
@@ -121,11 +125,11 @@ public class StoryLoader {
     new Handler(Looper.getMainLooper()).post(() ->
         CleverPush.getInstance(context).getActivityLifecycleListener()
             .setActivityInitializedListener(() ->
-                openStory(context, widgetId, stories, closeButtonPosition)));
+                openStory(context, widgetId, widget, stories, closeButtonPosition)));
   }
 
-  private static void openStory(Context context, String widgetId, ArrayList<Story> stories,
-                                int closeButtonPosition) {
+  private static void openStory(Context context, String widgetId, Widget widget,
+                                ArrayList<Story> stories, int closeButtonPosition) {
     try {
       Story story = stories.get(0);
       SharedPreferences sharedPreferences = SharedPreferencesManager.getSharedPreferences(context);
@@ -136,7 +140,7 @@ public class StoryLoader {
             openedStories.isEmpty() ? story.getId() : openedStories + "," + story.getId()).apply();
       }
 
-      if (lastWidget != null && !lastWidget.isGroupStoryCategories()) {
+      if (!widget.isGroupStoryCategories()) {
         story.setOpened(true);
       }
 
@@ -152,7 +156,7 @@ public class StoryLoader {
     return new CleverPushHttpClient.ResponseHandler() {
       @Override
       public void onSuccess(String response) {
-        loading = false;
+        inFlightWidgetIds.remove(widgetId);
         try {
           GsonBuilder gsonBuilder = new GsonBuilder();
           Gson gson = gsonBuilder.create();
@@ -173,7 +177,7 @@ public class StoryLoader {
 
           enrichStories(context, gson, stories, widget);
 
-          if (widget != null && widget.isGroupStoryCategories()) {
+          if (widget.isGroupStoryCategories()) {
             syncUnreadStoryIds(context, stories);
           }
 
@@ -183,7 +187,7 @@ public class StoryLoader {
 
           Logger.d(TAG, "Loaded " + stories.size() + " stories");
 
-          autoDisplayStory(context, widgetId, closeButtonPosition);
+          autoDisplayStory(context, widgetId, widget, stories, closeButtonPosition);
         } catch (Exception e) {
           Logger.e(TAG, "Error in onSuccess of loading stories request.", e);
         }
@@ -191,7 +195,7 @@ public class StoryLoader {
 
       @Override
       public void onFailure(int statusCode, String response, Throwable throwable) {
-        loading = false;
+        inFlightWidgetIds.remove(widgetId);
         if (throwable != null) {
           Logger.e(TAG, "Something went wrong when loading stories." +
               "\nStatus code: " + statusCode +
